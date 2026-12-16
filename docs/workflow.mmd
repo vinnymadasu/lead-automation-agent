@@ -1,0 +1,85 @@
+flowchart TD
+    %% ---------------- sources
+    subgraph SRC["1 · Capture"]
+        IG["Instagram webhook<br/>DM · comment · lead form"]
+        WEB["Website form webhook"]
+    end
+    IG --> NORM
+    WEB --> NORM
+    NORM["Normalise to one schema<br/>+ event key (provider id or payload hash)"] --> IDEM{"Event key<br/>already processed?"}
+    IDEM -- yes --> ACK["Acknowledge and ignore<br/>(no new lead, no new message)"]
+    IDEM -- no --> GUARD["Guardrails in code<br/>strip injection spans · detect complaint / legal /<br/>abuse / 'talk to a human' · detect opt-out"]
+
+    %% ---------------- store
+    subgraph STORE["3 · Store (CRM, SQLite → Supabase-ready)"]
+        ID["Identity resolution<br/>email · phone (E.164) · IG handle"]
+        CRM[("leads · identities · events<br/>inbound · activities · outbox<br/>meetings · handovers")]
+    end
+    GUARD --> ID --> CRM
+    CRM --> PRE{"Lead state?"}
+    PRE -- "opted out earlier" --> SILENT["Log only · never message"]
+    PRE -- "message is an opt-out" --> OPT["Status: Opted-out"]
+    PRE -- "owned by a human" --> NOTIFY["Log + notify owner"]
+    PRE -- "reply '1/2/3' to invite" --> BOOK["Create meeting (calendar adapter)<br/>confirm · status: Meeting booked"]
+    PRE -- "new information" --> QUAL
+
+    %% ---------------- qualify
+    subgraph AGENT["2 · Qualify (the only LLM step)"]
+        QUAL["Qualification agent<br/>prompt qualify_v2 · contacts redacted"]
+        VAL{"Valid JSON for<br/>Pydantic schema?"}
+        FIX["Local repair → repair prompt<br/>→ retry w/ backoff → fallback model"]
+        GROUND["Grounding check<br/>budget / company must appear in source"]
+    end
+    QUAL --> VAL
+    VAL -- no --> FIX --> QUAL
+    VAL -- yes --> GROUND
+    FIX -. "all attempts failed" .-> ERRQ
+
+    %% ---------------- score + route
+    GROUND --> SCORE["4 · Score (rubric v2, code)<br/>Hot / Warm / Cold + reason + confidence + signals"]
+    SCORE --> ROUTE{"5 · Route<br/>(priority order)"}
+    ROUTE -- "sensitive · injection ·<br/>no contact · low confidence" --> HUMAN
+    ROUTE -- "spam · job · student ·<br/>vendor · out of scope" --> PARK["Park · status: Closed"]
+    ROUTE -- "critical info missing<br/>(asked once)" --> ASK["Ask 1–2 clarifying questions<br/>status: Awaiting reply"]
+    ROUTE -- Hot --> INVITE["Invite to consultation<br/>Google Meet / Teams slots from config"]
+    ROUTE -- Warm --> FOLLOW["Personalised follow-up<br/>(approved template)"]
+    ROUTE -- Cold --> NURTURE["Low-touch nurture"]
+    ASK -- "lead replies" --> QUAL
+    ASK -- "no reply in 24 h (tick)" --> CONS["Score conservatively<br/>on known facts"] --> ROUTE
+    INVITE -- "lead picks a slot" --> BOOK
+
+    %% ---------------- delivery + failures
+    subgraph SEND["Outbound guard (code)"]
+        GATE{"Opted out? human-owned?<br/>≥ 3 messages? key already sent?"}
+        CH["Channel adapter<br/>IG DM · email · WhatsApp (simulated)"]
+    end
+    INVITE --> GATE
+    FOLLOW --> GATE
+    NURTURE --> GATE
+    ASK --> GATE
+    GATE -- "blocked" --> SUPP["Suppress + log"]
+    GATE -- ok --> CH
+    CH -- "fails ×3" --> ERRQ
+    SUPP -. "hot lead could not be invited" .-> HUMAN
+
+    HUMAN["Human handover<br/>owner + priority + summary<br/>status: Handed over"]
+    ERRQ[["Error queue<br/>LLM · delivery · CRM"]]
+    CRM -. "write fails ×3" .-> DLQ[["Dead-letter file<br/>→ replay command"]]
+    ERRQ -.-> HUMAN
+    subgraph XC["Cross-cutting (every step)"]
+        AUDIT[("Audit log, PII-masked: input · model output ·<br/>decision · action · model · prompt version")]
+    end
+
+    classDef human fill:#fde2e1,stroke:#b42318,color:#1f2328
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#1f2328
+    classDef fail fill:#fff4e5,stroke:#b54708,color:#1f2328
+    classDef good fill:#e7f6ec,stroke:#067647,color:#1f2328
+    class HUMAN,NOTIFY human
+    class QUAL,VAL,FIX,GROUND ai
+    class ERRQ,DLQ,SUPP fail
+    class BOOK,INVITE,FOLLOW good
+    style SRC fill:#f6f8fa,stroke:#d0d7de
+    style STORE fill:#f6f8fa,stroke:#d0d7de
+    style AGENT fill:#f5f3ff,stroke:#c4b5fd
+    style SEND fill:#f6f8fa,stroke:#d0d7de
+    style XC fill:#f6f8fa,stroke:#d0d7de

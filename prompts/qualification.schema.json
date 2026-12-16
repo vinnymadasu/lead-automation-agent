@@ -1,0 +1,173 @@
+{
+  "description": "Structured fields the qualification agent extracts. Returned by the LLM as JSON.",
+  "properties": {
+    "need": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "One-line summary of what the lead wants, in their terms",
+      "title": "Need"
+    },
+    "service_category": {
+      "default": "none",
+      "enum": [
+        "web_development",
+        "mobile_app",
+        "digital_marketing",
+        "ai_automation",
+        "cloud_devops",
+        "custom_software",
+        "ui_ux",
+        "other",
+        "none"
+      ],
+      "title": "Service Category",
+      "type": "string"
+    },
+    "need_is_specific": {
+      "default": false,
+      "description": "True if the need is concrete enough to scope a proposal",
+      "title": "Need Is Specific",
+      "type": "boolean"
+    },
+    "budget_inr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Engagement budget in INR (lower bound of a range)",
+      "title": "Budget Inr"
+    },
+    "budget_is_monthly": {
+      "default": false,
+      "title": "Budget Is Monthly",
+      "type": "boolean"
+    },
+    "budget_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Verbatim budget phrase from the lead",
+      "title": "Budget Text"
+    },
+    "timeline_days": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Days from today until they want to start or need delivery",
+      "title": "Timeline Days"
+    },
+    "timeline_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Verbatim timeline phrase from the lead",
+      "title": "Timeline Text"
+    },
+    "decision_maker": {
+      "default": "unknown",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Decision Maker",
+      "type": "string"
+    },
+    "role": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Role"
+    },
+    "company": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Company"
+    },
+    "location": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Location"
+    },
+    "intent": {
+      "default": "unclear",
+      "enum": [
+        "purchase",
+        "exploring",
+        "browsing",
+        "job_seeker",
+        "student",
+        "vendor_pitch",
+        "spam",
+        "support_or_complaint",
+        "unclear"
+      ],
+      "title": "Intent",
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "title": "Language",
+      "type": "string"
+    },
+    "extraction_confidence": {
+      "default": 0.5,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Extraction Confidence",
+      "type": "number"
+    }
+  },
+  "title": "Qualification",
+  "type": "object"
+}
