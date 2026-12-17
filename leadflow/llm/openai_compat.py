@@ -76,7 +76,12 @@ class OpenAICompatClient(LLMClient):
 
         if resp.status_code == 429:
             retry_after = resp.headers.get("retry-after")
-            raise RateLimited(f"{self.name} rate limited", float(retry_after) if retry_after else None)
+            try:  # providers say which limit was hit (per minute or per day); keep it for the error queue and logs
+                detail = str(resp.json().get("error", {}).get("message", ""))[:240]
+            except ValueError:
+                detail = ""
+            raise RateLimited(f"{self.name} rate limited" + (f": {detail}" if detail else ""),
+                              float(retry_after) if retry_after else None)
         if resp.status_code >= 500:
             raise LLMError(f"{self.name} server error {resp.status_code}")
         if resp.status_code >= 400:

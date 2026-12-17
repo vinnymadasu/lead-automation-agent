@@ -57,6 +57,28 @@ def test_schema_violation_triggers_repair_prompt_then_succeeds():
     assert "Validation error" in client.prompts[1]
 
 
+@pytest.mark.parametrize("empty", [
+    "{}",
+    json.dumps({"result": "ok", "lead": "qualified"}),
+    # an echo of the JSON Schema: unwrapping "properties" gives type definitions, which fail validation
+    json.dumps({"type": "object", "properties": {"need": {"type": "string"}, "intent": {"type": "string"}}}),
+])
+def test_reply_without_usable_schema_fields_is_rejected_not_accepted_as_empty(empty):
+    # Every Qualification field has a default, so these would otherwise validate as an all-default extraction.
+    client = Scripted([empty, VALID])
+    res = generate_structured([client], "s", "user prompt", Qualification, sleep=False)
+    assert res.retries == 1 and res.value.intent == "purchase"
+    assert "Validation error" in client.prompts[1]
+
+
+@pytest.mark.parametrize("wrapper", ["properties", "qualification"])
+def test_answer_inside_one_wrapper_is_unwrapped_and_counted_as_repair(wrapper):
+    # gpt-oss-20b with the schema-only prompt v1 answers {"properties": {...answer...}, "type": "object"}
+    client = Scripted([json.dumps({wrapper: json.loads(VALID), "type": "object"})])
+    res = generate_structured([client], "s", "u", Qualification, sleep=False)
+    assert res.retries == 0 and res.repaired and res.value.budget_inr == 400000
+
+
 def test_timeouts_retry_then_fall_back_to_second_model():
     primary = Scripted([LLMTimeout("t"), LLMError("500"), LLMTimeout("t")], "primary")
     fallback = Scripted([VALID], "fallback")
@@ -68,6 +90,14 @@ def test_rate_limits_wait_without_using_up_attempts():
     primary = Scripted([RateLimited("r", 0)] * 4 + [VALID], "primary")
     res = generate_structured([primary], "s", "u", Qualification, max_attempts=1, sleep=False)
     assert not res.fallback_used and res.value.budget_inr == 400000
+
+
+def test_used_up_daily_quota_falls_back_at_once_instead_of_waiting():
+    primary = Scripted([RateLimited("requests per day used up", retry_after=864.0)], name="primary")
+    fallback = Scripted([VALID], name="fallback")
+    res = generate_structured([primary, fallback], "s", "u", Qualification, sleep=False)
+    assert res.fallback_used and len(primary.prompts) == 1
+    assert res.attempts[0]["error"].startswith("quota_exhausted")
 
 
 def test_endless_rate_limits_eventually_fall_back():

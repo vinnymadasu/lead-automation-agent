@@ -7,7 +7,8 @@ Order of defences for one call:
    single quotes, Python literals) and validate again.
 4. If it still fails, re-ask the same model with the validation errors
    (a "repair prompt"), up to `max_attempts` per model.
-5. Timeouts, 5xx and 429 are retried with exponential backoff (honouring Retry-After).
+5. Timeouts, 5xx and 429 are retried with exponential backoff (honouring Retry-After). A 429 whose
+   Retry-After is longer than `max_rate_limit_wait_s` (a used-up daily quota) skips to the next model.
 6. When the primary model is exhausted, the fallback model is tried.
 7. If everything fails, StructuredOutputError is raised; the pipeline then
    puts the lead in the error queue and hands it to a human.
@@ -113,6 +114,30 @@ def repair_json(text: str) -> Optional[str]:
     return None
 
 
+def _validate(schema: Type[T], text: str) -> tuple[T, bool]:
+    """Parse and validate one reply. Returns (value, unwrapped).
+
+    Every field of the schema has a default, so Pydantic alone would accept `{}` or a wrapper such as
+    `{"properties": {...}}` as an all-default (empty) extraction, and the lead would silently look like an
+    empty enquiry. So the reply must have at least one schema field at the top level. One wrapper object
+    around a real answer is unwrapped and counted as a repair; an echo of the JSON Schema itself still fails
+    validation (its values are type definitions, not answers) and goes to the repair prompt.
+    """
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError(f"expected one JSON object, got {type(data).__name__}")
+    known = set(schema.model_fields)
+    if known & data.keys():
+        return schema.model_validate(data), False
+    inner = [v for v in data.values() if isinstance(v, dict) and known & v.keys()]
+    if len(inner) != 1:
+        raise ValueError(
+            "none of the schema fields are at the top level of the reply "
+            f"(got keys: {sorted(data)[:8]}); return the field values themselves, not the schema or a wrapper"
+        )
+    return schema.model_validate(inner[0]), True
+
+
 def _repair_prompt(user: str, bad_output: str, error: str) -> str:
     return (
         f"{user}\n\n"
@@ -134,6 +159,7 @@ def generate_structured(
     backoff_base_s: float = 1.0,
     sleep: bool = True,
     max_rate_limit_waits: int = 10,
+    max_rate_limit_wait_s: float = 120.0,
 ) -> StructuredResult:
     attempts: list[dict] = []
     total_cost = 0.0
@@ -149,7 +175,13 @@ def generate_structured(
             try:
                 resp = client.complete(system, prompt, timeout=timeout)
             except RateLimited as exc:
-                # A 429 says "not now", not "wrong": wait as told and try again without using up an attempt.
+                if exc.retry_after is not None and exc.retry_after > max_rate_limit_wait_s:
+                    # A daily quota is used up ("try again in 14m"). Waiting would hold the lead for minutes,
+                    # so go straight to the next model; speed-to-lead matters more than which model answers.
+                    record["error"] = f"quota_exhausted (retry after {exc.retry_after:.0f}s)"
+                    attempts.append(record)
+                    break
+                # A short 429 says "not now", not "wrong": wait as told and retry without using up an attempt.
                 record["error"] = "rate_limited"
                 attempts.append(record)
                 waits += 1
@@ -178,14 +210,14 @@ def generate_structured(
             repaired = False
             text = resp.text
             try:
-                value = schema.model_validate_json(text)
+                value, repaired = _validate(schema, text)
             except (ValidationError, ValueError) as first_error:
                 fixed = repair_json(text)
                 value = None
                 error_msg = str(first_error)
                 if fixed is not None:
                     try:
-                        value = schema.model_validate_json(fixed)
+                        value, _ = _validate(schema, fixed)
                         repaired = True
                         text = fixed
                     except (ValidationError, ValueError) as second_error:
