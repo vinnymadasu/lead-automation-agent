@@ -38,7 +38,7 @@ Run everything from the folder that contains `README.md`. On Windows, "Extract A
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-pytest -q                         # 81 tests: unit, pipeline, server and evaluation regression
+pytest -q                         # 82 tests: unit, pipeline, server and evaluation regression
 python scripts/demo.py            # narrated Hot / Warm / Cold / adversarial / duplicate demo
 python -m eval.run_eval           # evaluation harness -> eval/results/ + docs/evaluation_report.md
 ```
@@ -197,7 +197,7 @@ prompts/            prompt pack (v1, v2, JSON schema, outbound templates, design
 eval/               dataset builder + leads.jsonl, harness, metrics, report template, results/
 docs/               workflow diagram, rubric, evaluation report, mini PRD, reflection, demo script
 scripts/            demo.py, record_demo.py (self-playing, for screen recordings), simulate_webhooks.py, check_groq.py, probe_llm.py, init_git.sh
-tests/              81 tests
+tests/              82 tests
 ```
 
 ## Use of AI coding assistants
