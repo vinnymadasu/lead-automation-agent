@@ -203,8 +203,10 @@ tests/              82 tests
 ## Use of AI coding assistants
 
 As the brief allows, an AI coding assistant (Claude, by Anthropic) was used extensively. It generated
-most of the implementation, the tests, the synthetic dataset and the first drafts of the documents. All
-design decisions are written down where they can be checked: the assumptions table above, the rubric
+most of the implementation, the tests, the synthetic dataset and the first drafts of the documents. It also
+ran the evaluation, wrote the probe that found the prompt-v1 wrapper failure, trimmed and cropped the demo
+screen recording (the run in it is a real, unedited recording of the pipeline) and set up the GitHub
+repository and project page. All design decisions are written down where they can be checked: the assumptions table above, the rubric
 rationale, the prompt-pack design notes and the evaluation report's iteration log. Every one of them can
 be explained and changed in the walkthrough. The evaluation numbers are produced by the code in this repo
 and are reproducible with the commands above.
