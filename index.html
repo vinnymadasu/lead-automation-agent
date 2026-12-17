@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic lead automation · Vineeth Rao Madasu</title>
+<meta name="description" content="Capture → Qualify → Store → Score → Act: an agentic lead-automation workflow with schema-validated LLM extraction, a deduplicated CRM, Hot/Warm/Cold scoring, guardrails, human handover and a 40-scenario evaluation harness.">
+<style>
+  :root{
+    --ink:#16181d; --muted:#5b6170; --line:#e4e6eb; --bg:#f7f7f4; --card:#ffffff;
+    --accent:#0f6e5c; --accent-soft:#e3f1ed; --hot:#b42318; --warm:#b54708; --cold:#475467;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header{padding:56px 0 28px}
+  .eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  h1{font-size:clamp(30px,4.6vw,46px);line-height:1.1;margin:14px 0 10px;letter-spacing:-.02em}
+  .flow{font:600 15px/1.4 var(--mono);color:var(--accent);margin:0 0 18px}
+  .lede{max-width:760px;color:#2b2f38;margin:0 0 22px}
+  .by{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-block;padding:9px 15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn:hover{border-color:var(--ink)}
+  section{padding:34px 0;border-top:1px solid var(--line)}
+  h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+  .video{background:#111;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  video{display:block;width:100%;height:auto;background:#111}
+  .chapters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+  .chapters button{font:13px/1 var(--mono);padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
+  .chapters button b{color:var(--accent);margin-right:6px}
+  .chapters button:hover{border-color:var(--accent)}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 22px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .step .n{font:600 12px/1 var(--mono);color:var(--accent)}
+  .step h3{margin:6px 0 4px;font-size:16px}
+  .step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+  .diagram img{max-width:100%;max-height:760px;height:auto;width:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p,.card li{color:#353a45;font-size:14.5px}
+  .card ul{margin:6px 0 0;padding-left:18px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{background:#f0f1ee;font-weight:600;font-size:13px}
+  tr.chosen td{background:var(--accent-soft)}
+  tr.chosen td:first-child::after{content:"chosen";margin-left:8px;font:600 11px/1 var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 6px;vertical-align:middle}
+  .tablewrap{overflow-x:auto}
+  .note{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+  iframe{width:100%;height:560px;border:1px solid var(--line);border-radius:10px;background:#fafafa}
+  .docs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .doc{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;text-decoration:none;color:var(--ink)}
+  .doc:hover{border-color:var(--accent)}
+  .doc b{display:block;font-size:15px;margin-bottom:3px}
+  .doc span{color:var(--muted);font-size:13px;line-height:1.4;display:block}
+  pre{background:#14161a;color:#e8e8e3;border-radius:10px;padding:16px 18px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:0}
+  pre .c{color:#8a909c}
+  footer{padding:30px 0 50px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+  @media (max-width:860px){.steps{grid-template-columns:1fr 1fr}.docs{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+  @media (max-width:520px){.steps,.docs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Prewise Digital · AI Engineer (AI Workflows) · take-home assignment</div>
+  <h1>Agentic lead automation</h1>
+  <p class="flow">Capture → Qualify → Store → Score → Act</p>
+  <p class="lede">Leads arrive from Instagram (DMs, comments, lead forms) and the website. An LLM agent extracts the facts
+  into a validated schema, the CRM deduplicates them into one lead per person, a deterministic rubric scores
+  Hot / Warm / Cold with a reason and a confidence, and a router books a Google Meet consultation, sends a follow-up,
+  parks the lead, or hands it to a person. A 40-scenario harness measures all of it.</p>
+  <p class="by">Vineeth Rao Madasu · December 2026</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/vinnymadasu/lead-automation-agent">Code on GitHub</a>
+    <a class="btn" href="#demo">Demo video</a>
+    <a class="btn" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/evaluation_report.md">Evaluation report</a>
+    <a class="btn" href="#docs">All deliverables</a>
+  </div>
+</header>
+
+<section id="demo">
+  <h2>Demo (4 min)</h2>
+  <p class="sub">A screen recording of the real pipeline on a hosted LLM (Groq <code>openai/gpt-oss-20b</code>): one Hot, one Warm and one Cold lead end to end, an adversarial lead, a duplicate across channels, then the evaluation summary.</p>
+  <div class="video">
+    <video id="v" controls preload="metadata" playsinline poster="demo/poster.jpg">
+      <source src="demo/lead_automation_demo.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="demo/lead_automation_demo.mp4">Download it</a>.
+    </video>
+  </div>
+  <ul class="chapters" aria-label="Chapters">
+    <li><button data-t="0"><b>0:00</b>Intro</button></li>
+    <li><button data-t="9"><b>0:09</b>Hot → meeting booked</button></li>
+    <li><button data-t="67"><b>1:07</b>Warm → follow-up</button></li>
+    <li><button data-t="98"><b>1:38</b>Cold → parked</button></li>
+    <li><button data-t="123"><b>2:03</b>Adversarial → human</button></li>
+    <li><button data-t="156"><b>2:36</b>Duplicate → one lead</button></li>
+    <li><button data-t="215"><b>3:35</b>CRM and evaluation</button></li>
+  </ul>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="sub">The LLM only extracts facts. Scoring, routing, the status flow and every outbound message are code and approved templates.</p>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Capture</h3><p>Instagram DM / comment / lead-form and website webhooks, normalised to one schema with an idempotency key.</p></div>
+    <div class="step"><div class="n">2</div><h3>Qualify</h3><p>Guardrails strip injected instructions, then the LLM fills a Pydantic schema, with repair, retry and an offline fallback.</p></div>
+    <div class="step"><div class="n">3</div><h3>Store</h3><p>SQLite CRM (Supabase schema included): identity resolution on email, phone and handle; status machine; audit log.</p></div>
+    <div class="step"><div class="n">4</div><h3>Score</h3><p>Versioned 100-point rubric: need, budget, timeline, authority. Hot / Warm / Cold with reason, signals and confidence.</p></div>
+    <div class="step"><div class="n">5</div><h3>Act</h3><p>Hot: book a Meet slot. Warm: follow-up. Cold: nurture or park. Sensitive or low confidence: human queue.</p></div>
+  </div>
+  <div class="diagram">
+    <a href="workflow.svg" title="Open the full-size diagram"><img src="workflow.svg" alt="Workflow diagram: sources, guardrails, LLM qualification, CRM, scoring, routing, human handover and failure paths"></a>
+    <p class="note">Sources, guardrails, the LLM step, CRM, scoring, routing, human handover and every failure path. <a href="workflow.svg">Open full size</a> · <a href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/workflow.md">notes</a></p>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Evaluation</h2>
+  <p class="sub">40 labelled scenarios (52 events): hot, warm, cold, ambiguous, duplicates, adversarial and noisy (Hinglish, typos), with a 12-case holdout. Same dataset, same pipeline, different extractor, prompt and rubric.</p>
+  <div class="tablewrap"><table><thead><tr><th>Configuration (extractor · prompt · rubric)</th><th>Score acc.</th><th>Hot recall</th><th>Hot precision</th><th>Routing</th><th>Fields</th><th>Latency / lead (p50)</th><th>Cost / lead</th><th>Fallback used</th></tr></thead><tbody><tr><td>heuristic (offline) · prompt qualify_v2 · rubric v1</td><td>85%</td><td>100%</td><td>72%</td><td>82%</td><td>100%</td><td>9 ms</td><td>0</td><td>0/40</td></tr><tr><td>heuristic (offline) · prompt qualify_v2 · rubric v2</td><td>100%</td><td>100%</td><td>100%</td><td>98%</td><td>100%</td><td>13 ms</td><td>0</td><td>0/40</td></tr><tr><td>heuristic (offline) · prompt qualify_v2 · rubric v2 · typo-perturbed messages</td><td>100%</td><td>100%</td><td>100%</td><td>95%</td><td>97%</td><td>10 ms</td><td>0</td><td>0/40</td></tr><tr><td>heuristic (offline) · prompt qualify_v2 · rubric v2 · fault injection</td><td>100%</td><td>100%</td><td>100%</td><td>98%</td><td>100%</td><td>15 ms</td><td>0</td><td>1/40</td></tr><tr><td>groq:openai/gpt-oss-120b · prompt qualify_v1 · rubric v2</td><td>88%</td><td>85%</td><td>92%</td><td>85%</td><td>86%</td><td>8.6 s</td><td>$0.00023 (₹0.02)</td><td>0/40</td></tr><tr class="chosen"><td>groq:openai/gpt-oss-120b · prompt qualify_v2 · rubric v2</td><td>98%</td><td>100%</td><td>100%</td><td>98%</td><td>94%</td><td>8.7 s</td><td>$0.00040 (₹0.03)</td><td>0/40</td></tr></tbody></table></div><p class="note">Generated by <code>python -m eval.run_eval --with-llm groq</code> on 2026-12-17. The offline extractor was written alongside the dataset, so its clean-set score is optimistic; the stress rows and the hosted-model rows are the meaningful comparisons. Hosted latency is free-tier wall time, including request spacing and rate-limit waits. Full tables, confusion matrices and the failure analysis are in the <a href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/evaluation_report.md">evaluation report</a>.</p>
+</section>
+
+<section id="dashboard">
+  <h2>CRM dashboard</h2>
+  <p class="sub">The HTML dashboard the pipeline generates, captured after the demo run. Synthetic leads; contacts are masked.</p>
+  <iframe src="dashboard.html" title="CRM dashboard snapshot"></iframe>
+</section>
+
+<section id="docs">
+  <h2>Deliverables</h2>
+  <p class="sub">Everything the brief asks for, in the repository.</p>
+  <div class="docs">
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent#readme"><b>README</b><span>Setup, architecture, assumptions, how to run</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/workflow.md"><b>Workflow diagram</b><span>Sources, agent, CRM, scoring, routing, handover, failure paths</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/tree/main/prompts"><b>Prompt pack</b><span>Versioned prompts, JSON schema, templates, design notes</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/scoring_rubric.md"><b>Scoring rubric</b><span>One page: signals, weights, thresholds, confidence</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/evaluation_report.md"><b>Evaluation report</b><span>Dataset, metrics, comparison table, failure analysis</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/mini_prd.md"><b>Mini PRD</b><span>Users, automated vs human, success metrics, risks</span></a>
+    <a class="doc" href="https://github.com/vinnymadasu/lead-automation-agent/blob/main/docs/reflection.md"><b>Reflection</b><span>Limitations, cost and latency, what next</span></a>
+    <a class="doc" href="#demo"><b>Demo video</b><span>Hot, Warm, Cold and adversarial, end to end</span></a>
+  </div>
+</section>
+
+<section id="run">
+  <h2>Run it</h2>
+  <p class="sub">Python 3.11+. Works offline with no API key; add a Groq, OpenAI or Gemini key to use a hosted model.</p>
+<pre><span class="c"># set up</span>
+git clone https://github.com/vinnymadasu/lead-automation-agent && cd lead-automation-agent
+python -m venv .venv && . .venv/bin/activate      <span class="c"># Windows: .venv\Scripts\activate</span>
+pip install -r requirements.txt
+
+python scripts/demo.py                          <span class="c"># narrated Hot / Warm / Cold / adversarial / duplicate demo</span>
+python -m eval.run_eval                         <span class="c"># 40-scenario evaluation → eval/results + docs/evaluation_report.md</span>
+python -m eval.run_eval --with-llm groq         <span class="c"># + hosted-model and prompt comparison (needs GROQ_API_KEY in .env)</span>
+uvicorn leadflow.server:app --reload            <span class="c"># webhook service: /webhooks/instagram, /webhooks/website, /dashboard</span>
+pytest -q                                       <span class="c"># 81 tests</span></pre>
+</section>
+
+<footer>
+  This page is a static project site published with GitHub Pages from the repository's <code>gh-pages</code> branch.
+  The workflow itself runs as Python scripts or as a FastAPI webhook service (see the README).
+  An AI coding assistant was used to build this project; how is disclosed in the
+  <a href="https://github.com/vinnymadasu/lead-automation-agent#use-of-ai-coding-assistants">README</a>.
+</footer>
+
+</div>
+<script>
+  document.querySelectorAll('.chapters button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = document.getElementById('v');
+      v.currentTime = Number(b.dataset.t);
+      v.play();
+    });
+  });
+</script>
+</body>
+</html>
