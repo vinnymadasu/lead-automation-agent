@@ -47,7 +47,9 @@ only describing it.
 
 **7. Deterministic decoding and JSON mode.** `temperature=0` and `response_format={"type": "json_object"}`
 are set where the provider supports them. Output is still validated with Pydantic, because JSON mode
-guarantees JSON, not *our* JSON.
+guarantees JSON, not *our* JSON. Valid also has to mean *contains an answer*: every field has a default, so
+the validator rejects a reply with no schema field at the top level and unwraps a single wrapper object
+(measured below).
 
 **8. Repair before retry.** Malformed output is repaired locally first, which costs nothing: fences, prose,
 trailing commas and Python literals. Only if that fails is the model re-asked, with the exact validation error
@@ -59,3 +61,17 @@ If that also fails, the lead goes to a person and to the error queue.
 configured hours, never from the model. So the agent cannot invent prices, discounts, delivery dates or
 availability. A natural next step is constrained generation: an LLM paraphrases a template, then a
 checker rejects any number, date or price not present in the template slots.
+
+## Measured: v1 vs v2 on the same model
+
+On Groq `gpt-oss-120b`, the same 40 scenarios and rubric v2 (`docs/evaluation_report.md` §7):
+
+| Prompt | Score acc. | Hot recall | Routing | Fields | Leads whose reply needed the wrapper repair |
+|---|---|---|---|---|---|
+| `qualify_v1` (schema only) | 88% | 85% | 85% | 86% | 40 / 40 |
+| `qualify_v2` (definitions, trust boundary, two examples) | 98% | 100% | 98% | 94% | 0 / 40 |
+
+Given only the JSON Schema, both `gpt-oss-20b` and `gpt-oss-120b` answer in the schema's shape,
+`{"properties": {...}, "type": "object"}`. v2's worked examples show the flat shape, and its field definitions
+fix the misses that cost v1 its hot recall: budgets in USD or lakh, relative timelines, and "yes" for a
+decision-maker only when the lead says so. Raw replies: `eval/results/history/run2_probe_*`.

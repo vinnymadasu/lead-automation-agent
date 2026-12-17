@@ -12,6 +12,8 @@ de-duplicated CRM, scores it **Hot / Warm / Cold** with a reason and a confidenc
 It runs fully offline with no API keys (deterministic fallback model), or on any OpenAI-compatible LLM
 (Groq, OpenAI, Gemini, OpenRouter, Ollama).
 
+**▶ Demo video (4 min) and project page: <https://vinnymadasu.github.io/lead-automation-agent/>**
+
 ![Workflow](docs/workflow.png)
 
 ## Deliverables
@@ -24,7 +26,7 @@ It runs fully offline with no API keys (deterministic fallback model), or on any
 | 4 | Scoring rubric (one page) | [`docs/scoring_rubric.md`](docs/scoring_rubric.md) |
 | 5 | Evaluation report (dataset, metrics, comparison, failure analysis) | [`docs/evaluation_report.md`](docs/evaluation_report.md) · raw: [`eval/results/results.json`](eval/results/results.json) |
 | 6 | Mini PRD | [`docs/mini_prd.md`](docs/mini_prd.md) |
-| 7 | Demo video (3–5 min) | script: [`docs/demo_script.md`](docs/demo_script.md) · runner: `python scripts/demo.py` |
+| 7 | Demo video (3–5 min) | [watch it on the project page](https://vinnymadasu.github.io/lead-automation-agent/#demo) · script: [`docs/demo_script.md`](docs/demo_script.md) · runner: `python scripts/demo.py` |
 | 8 | Reflection | [`docs/reflection.md`](docs/reflection.md) |
 
 ## Quick start
@@ -36,7 +38,7 @@ Run everything from the folder that contains `README.md`. On Windows, "Extract A
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-pytest -q                         # 76 tests: unit, pipeline, server and evaluation regression
+pytest -q                         # 81 tests: unit, pipeline, server and evaluation regression
 python scripts/demo.py            # narrated Hot / Warm / Cold / adversarial / duplicate demo
 python -m eval.run_eval           # evaluation harness -> eval/results/ + docs/evaluation_report.md
 ```
@@ -45,7 +47,7 @@ python -m eval.run_eval           # evaluation harness -> eval/results/ + docs/e
 
 ```bash
 cp .env.example .env              # put GROQ_API_KEY=... in it (free key at console.groq.com)
-python -m eval.run_eval --with-llm groq    # adds prompt v1 vs v2 (gpt-oss-20b) and 20b vs 120b rows; ~20-30 min on the free tier
+python -m eval.run_eval --with-llm groq    # adds prompt v1 vs v2 on gpt-oss-120b (~20 min; about two rows fit in the free tier's daily request limit)
 python -m eval.run_eval --variants "groq:openai/gpt-oss-120b@qualify_v2+v2" --merge   # re-run one row, keep the others
 python scripts/demo.py --model groq:openai/gpt-oss-20b
 python scripts/check_groq.py       # checks your key and lists the models Groq offers today
@@ -165,9 +167,19 @@ reports accuracy, the confusion matrix, per-class precision and recall, field ex
 duplicate handling, guardrails, latency and cost. It compares variants (rubric v1 vs v2, typo-perturbed,
 fault-injected, and hosted models and prompt versions with `--with-llm`) and writes a failure analysis.
 
-Read [`docs/evaluation_report.md`](docs/evaluation_report.md) for the numbers and their caveats. In
-short, the offline extractor was written alongside the dataset, so the stress runs and the LLM rows are
-the meaningful comparisons.
+Headline results (same 40 scenarios, rubric v2):
+
+| Extractor · prompt | Score acc. | Hot recall | Routing | Fields | Cost / lead |
+|---|---|---|---|---|---|
+| Groq `gpt-oss-120b` · prompt v1 (schema only) | 88% | 85% | 85% | 86% | $0.0002 |
+| **Groq `gpt-oss-120b` · prompt v2 (chosen)** | **98%** | **100%** | **98%** | **94%** | **$0.0004** |
+| offline rules (fallback) · v2 | 100% | 100% | 98% | 100% | 0 |
+| offline rules · v2 · typo-perturbed | 100% | 100% | 95% | 97% | 0 |
+
+Prompt v2 wins on the same model by 10 points of accuracy and 15 of hot recall. The offline extractor was
+written alongside the dataset, so its clean-set score is optimistic; it is the fallback, not the primary.
+Read [`docs/evaluation_report.md`](docs/evaluation_report.md) for the confusion matrix, per-field and
+per-category results, fault injection and the failure analysis.
 
 ## Project structure
 
@@ -184,8 +196,8 @@ leadflow/
 prompts/            prompt pack (v1, v2, JSON schema, outbound templates, design notes)
 eval/               dataset builder + leads.jsonl, harness, metrics, report template, results/
 docs/               workflow diagram, rubric, evaluation report, mini PRD, reflection, demo script
-scripts/            demo.py, record_demo.py (self-playing, for screen recordings), simulate_webhooks.py, check_groq.py, init_git.sh
-tests/              76 tests
+scripts/            demo.py, record_demo.py (self-playing, for screen recordings), simulate_webhooks.py, check_groq.py, probe_llm.py, init_git.sh
+tests/              81 tests
 ```
 
 ## Use of AI coding assistants
