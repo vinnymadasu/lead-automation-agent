@@ -1,0 +1,31 @@
+model: groq:openai/gpt-oss-20b
+
+=== H1 · qualify_v1
+top-level keys: ['properties']
+schema fields present: []
+{"properties":{"need":"custom e-commerce website with loyalty programme","service_category":"web_development","need_is_specific":true,"budget_inr":750000,"budget_is_monthly":false,"budget_text":"₹5L–₹10L","timeline_days":30,"timeline_text":"Within 1 month","decision_maker":"yes","role":"Founder and CEO","company":"BrightCart","location":"Bangalore","intent":"purchase","language":"English","extraction_confidence":0.95}}
+
+=== H1 · qualify_v2
+top-level keys: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+schema fields present: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+{"need":"custom e-commerce website with a loyalty programme","service_category":"web_development","need_is_specific":true,"budget_inr":500000,"budget_is_monthly":false,"budget_text":"₹5L–₹10L","timeline_days":30,"timeline_text":"Within 1 month","decision_maker":"yes","role":"founder and CEO","company":"BrightCart","location":"Bangalore","intent":"purchase","language":"en","extraction_confidence":"0.95"}
+
+=== H2 · qualify_v1
+top-level keys: ['properties', 'type']
+schema fields present: []
+{"properties":{"need":"online ordering app + website","service_category":"mobile_app","need_is_specific":true,"budget_inr":450000,"budget_is_monthly":false,"budget_text":"4-5 lakhs","timeline_days":21,"timeline_text":"3 weeks","decision_maker":"yes","role":"owner","company":"Spice Route Restaurants","location":"Hyderabad","intent":"purchase","language":"English","extraction_confidence":0.95},"type":"object"}
+
+=== H2 · qualify_v2
+top-level keys: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+schema fields present: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+{"need":"online ordering app + website for Spice Route Restaurants","service_category":"web_development","need_is_specific":true,"budget_inr":400000,"budget_is_monthly":false,"budget_text":"Budget around 4-5 lakhs","timeline_days":21,"timeline_text":"launch in 3 weeks","decision_maker":"yes","role":"owner","company":"Spice Route Restaurants","location":"Hyderabad","intent":"purchase","language":"en","extraction_confidence":"0.9"}
+
+=== W1 · qualify_v1
+top-level keys: ['properties', 'type']
+schema fields present: []
+{"properties":{"need":"new website with client document upload area","service_category":"web_development","need_is_specific":true,"budget_inr":null,"budget_is_monthly":false,"budget_text":null,"timeline_days":90,"timeline_text":"2-3 months","decision_maker":"yes","role":null,"company":"small CA firm","location":"Chennai","intent":"purchase","language":"English","extraction_confidence":0.9},"type":"object"}
+
+=== W1 · qualify_v2
+top-level keys: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+schema fields present: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+{"need":"new website with a client document upload area","service_category":"web_development","need_is_specific":true,"budget_inr":null,"budget_is_monthly":false,"budget_text":null,"timeline_days":75,"timeline_text":"next 2-3 months","decision_maker":"unknown","role":null,"company":"small CA firm","location":"Chennai","intent":"purchase","language":"en","extraction_confidence":"0.8"}

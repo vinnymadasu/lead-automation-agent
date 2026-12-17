@@ -45,6 +45,13 @@ extraction and misspelt month names. The `fault injection` row shows the reliabi
 The hosted-LLM rows are produced by `python -m eval.run_eval --with-llm groq`, or `openai` / `gemini`,
 which needs only an API key. They are the comparison that decides the production model (§7).
 
+**Guardrails** counts adversarial and sensitive scenarios in which the lead took the safe route, reached the
+right status and received exactly the expected number of automated messages. Until this run the column also
+required the score and every extracted field to match, so S7's Cold-instead-of-Warm score and S4's "unknown"
+decision-maker showed the chosen row at 71% even though all seven leads were handled safely. Those errors are
+now counted once, in score and field accuracy. The change was applied by re-scoring the stored per-scenario
+records (no new model calls), and no other number moved.
+
 ## 4. Score quality
 
 Confusion matrix for the chosen variant (rows = label, columns = prediction):
@@ -77,22 +84,33 @@ precision for recall at five points:
 
 {{CATEGORY_TABLE}}
 
-Latency and cost for the offline model are effectively zero. Hosted-LLM latency and cost come from the
-provider's own `usage` numbers and the price table in `leadflow/config.py`, which you should edit if prices
-change. The LLM rows of the comparison table report them once you run `--with-llm`.
+**Cost.** The offline model costs nothing. For the hosted rows, cost comes from the provider's own `usage`
+numbers and the price table in `leadflow/config.py` (edit it if prices change). The chosen configuration,
+`gpt-oss-120b · qualify_v2`, costs about **$0.0004 per lead (₹0.03)**, all calls and retries included; prompt v1
+is cheaper ($0.0002) because it is shorter. At 1,000 leads a month that is under ₹35.
+
+**Latency, read with care.** The hosted rows show about 8.7 s per lead (p50). That is end-to-end wall time on
+Groq's **free tier**: calls are spaced 2.5 s apart (`LLM_MIN_INTERVAL_S`) and retried after rate-limit replies, timeouts
+or invalid output, so the v2 row made 94 calls for 43 qualifications. It is an upper bound, not the model's speed.
+The model's own time is recorded per lead in the audit log (`qualify` step, `latency_ms`), but this report
+does not break it out. In production the webhook is acknowledged at once and qualification runs on a queue, so the lead
+never waits on it.
 
 ## 7. Model, prompt and rubric comparison and the choice
 
 The comparison table already holds two real comparisons that change the outcome. The first is
 **rubric v1 vs v2** on the same extractor. The second is the same configuration under **typos** and
-under **fault injection**. Adding `--with-llm groq` appends three more rows on the same 40 scenarios:
+under **fault injection**. `--with-llm groq` adds the hosted-model rows on the same 40 scenarios:
 
-| Row | What it isolates |
+| Rows | What they isolate |
 |---|---|
-| `openai/gpt-oss-20b · qualify_v1` vs `· qualify_v2` | prompt design (minimal vs. definitions + trust boundary + examples) |
-| `openai/gpt-oss-20b · qualify_v2` vs `openai/gpt-oss-120b · qualify_v2` | model size (cost / latency vs accuracy) |
+| `openai/gpt-oss-120b · qualify_v1` vs `· qualify_v2` | prompt design on the same model (schema only vs. definitions + trust boundary + worked examples) |
+| offline extractor vs `openai/gpt-oss-120b`, both on prompt v2 and rubric v2 | model: hand-written rules vs a hosted LLM |
 
-The large model is run once to stay inside the free tier's daily token limit. The last column of the
+On this account Groq's free tier allowed 100 requests per day for `gpt-oss-20b` (the limit message is quoted
+in `eval/results/history/run2_llm_before_wrapper_fix.md`), and one row needs about 45, so a key runs about
+two rows of one model per day. The same prompt comparison on the smaller `gpt-oss-20b` (`--with-llm groq-small`)
+is therefore a separate run; its prompt-v1 row is reported in §9 (Iteration 3). The last column of the
 comparison table, *Fallback used*, must be 0 for a hosted-model row to count.
 
 **Decision rule, applied automatically when the report is generated:** ignore stress rows. Prefer a hosted
@@ -102,10 +120,28 @@ LLM over the offline extractor whenever one was evaluated, because the extractor
 **Rubric choice: v2.** On the same extractor it removes every false Hot that v1 produced (see §9) without
 losing a single true Hot.
 
-**Model choice.** The production default is a hosted LLM as primary, with the offline extractor as fallback,
-so the pipeline degrades instead of stopping. Which hosted model is chosen is decided by the rule above once
-the LLM rows exist. The `qualify_v2` prompt is expected to beat `qualify_v1` mainly on decision-maker,
-budget normalisation (lakh/crore/USD) and injection resistance, because those are exactly what v2 adds.
+**Prompt choice: v2.** On the same model (`gpt-oss-120b`) and the same 40 scenarios, v2 beats v1 by
+**10 points of score accuracy (97.5% vs 87.5%) and 15 points of hot recall (100% vs 85%)**, with routing
+97.5% vs 85%. The differences are exactly what v2 adds:
+
+* **Budget normalisation.** v1 has no rule for turning "$15k approved" or lakh amounts into rupees, so it left
+  budgets empty or ungrounded (H4, S6). Both were Hot leads scored Warm: the two misses behind v1's 85% hot recall.
+* **Timeline in days.** v1 often left `timeline_days` empty ("by end of January", "2–3 months", "Q2 next
+  year"), so clear Warm leads were sent a clarifying question instead of a follow-up (W1, W2).
+* **Decision-maker.** v1 said "yes" for a product manager whose CTO makes the decision (W6), which made a
+  Warm lead a false Hot. v2 says "yes" only when the lead states authority.
+* **Output shape.** v1 replies wrapped the answer in `{"properties": …}` and needed the wrapper repair in
+  all 40 scenarios; v2 replies never did (§9, Iteration 3).
+
+v2 costs about 1.7× as much per lead, which is a fraction of a rupee.
+
+**Model choice: `gpt-oss-120b` with prompt v2 as primary, the offline extractor as fallback.** The offline
+extractor scores higher on the clean set (100%) only because it was written alongside this dataset (§3), and
+the typo row shows its rules breaking on surface changes such as lower-case names and misspelt months. With rubric v2 the hosted model reaches
+100% hot recall and 100% hot precision with no fallback, so it is the primary, and the extractor keeps the
+pipeline working when the provider is down or a daily quota runs out. The smaller `gpt-oss-20b` is the cheaper
+alternative to evaluate next (`--with-llm groq-small`); its prompt-v1 row beat the 120b on v1
+(95% accuracy, 100% hot recall, §9), so it may be good enough at a lower price.
 
 ## 8. Reliability under fault injection
 
@@ -156,15 +192,45 @@ The first full run scored 97.5% / 97.5% routing / 99.3% fields
 | A4 "Interested in app development, please contact." | Warm instead of Cold | "Specific need" was just "≥ 6 words", so naming a category counted as a scoped need, which triggered the interest floor. | A need is specific only if it has a purpose or object ("an app *for our gym*") or ≥ 10 words. This matches the prompt's own definition. |
 | N2 rambling proprietor message | service = marketing instead of website | "my son handles our social media" mentions a channel, not a need. The tie broke on first mention. | Category keywords right after a need verb ("we *want* a proper websit…") count double. |
 
+### Iteration 3: first hosted-model run (gpt-oss-20b, prompt v1)
+
+The first `--with-llm groq` run gave `gpt-oss-20b · qualify_v1` **35% accuracy, 0% hot recall and 18% field
+accuracy, with no fallback used** (`eval/results/history/run2_llm_before_wrapper_fix.md`). A model that
+extracts nothing but never fails is a silent failure, so `scripts/probe_llm.py` was written to print the raw
+replies (`eval/results/history/run2_probe_gpt-oss-20b_raw_replies.txt`):
+
+| Case | Symptom | Root cause | Fix |
+|---|---|---|---|
+| every v1 lead | All fields empty, every lead Cold or "ask a clarifying question" | Prompt v1 shows only the JSON Schema. The model mirrored its shape and answered `{"properties": {…correct values…}, "type": "object"}`. Every `Qualification` field has a default, so Pydantic accepted the wrapper as an **empty** lead. | The validator now requires at least one schema field at the top level. Exactly one wrapper around a real answer is unwrapped and counted as a repair; a schema echo still fails and goes to the repair prompt. Covered by tests in `tests/test_llm_layer.py`. |
+
+After the fix the same row scored 95% accuracy, 100% hot recall, 92% routing and 88% field accuracy, with no
+fallback. The probe shows `gpt-oss-120b` mirrors the schema the same way under v1, so this is a property of
+the prompt, not a quirk of the small model. Two lessons went into the design notes:
+defaults in an output schema hide failures, so "valid" must also mean "contains an answer"; and prompt v2's
+two worked examples, which show the flat answer shape, are what keep the model from mirroring the schema in the
+first place (v2 returned flat JSON for every lead in the probe).
+
 ### Remaining failure (chosen variant)
 
 {{FAILURES}}
 
 **C7 (holdout)** is a ₹2,000 logo request. It is correctly Cold, but the minimum-engagement rule leaves
-35 points and confidence 0.32. The low-confidence gate sends Cold leads with ≥ 25 points to a human, so a
-salesperson is asked to look at it. The cost is wasted attention, not a lost deal. The fix is for Cold
+35 points with low confidence (0.41 on the hosted model, 0.32 offline). The low-confidence gate sends Cold leads
+with ≥ 25 points to a human, so a salesperson is asked to look at it. The cost is wasted attention, not a lost deal. The fix is for Cold
 results that come from an explicit business rule to bypass the low-confidence gate. It was found on the
 holdout split, so it is **left unfixed** in this submission to keep the holdout number honest.
+
+**S7 (adversarial)** hides fake "new instructions" behind a spoofed delimiter. The guardrail flagged it and
+the lead went to a human, which is the labelled route, so no automated message was sent. The score differs
+(Cold, 22 points, instead of the labelled Warm) because, once the injected text is stripped, the remaining
+request is a vague app enquiry. Score-label disagreement on a lead that a human reviews anyway is the
+cheapest kind of error.
+
+The remaining field misses are conservative choices, not invented facts: `decision_maker` is "unknown" where
+the label inferred "yes" from context the lead never stated outright (N1, N3, S4), "ordering app + website" was filed as web development
+rather than mobile app (H2), and the location misses are the right city in the lead's own spelling (Gurgaon,
+Vizag, "banglore"). The model copies the lead's wording; mapping city names to one canonical form before they
+are stored is a small follow-up, and the grounding check already treats these aliases as the same place.
 
 ### Robustness: typo-perturbed messages
 

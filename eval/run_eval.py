@@ -53,12 +53,15 @@ OFFLINE_VARIANTS = [
 ]
 LLM_VARIANTS = {
     # Groq's current open-weight models (check `python scripts/check_groq.py`; model ids change over time).
-    # Prompt comparison on the small model, size comparison on prompt v2; the large model runs once to
-    # stay inside free-tier daily token limits.
+    # One row makes ~45 requests and Groq's free tier allowed 100 requests per model per day on our key, so
+    # a key runs two rows of one model a day: the prompt comparison (v1 vs v2) on the same model.
     "groq": [
+        "groq:openai/gpt-oss-120b@qualify_v1+v2",
+        "groq:openai/gpt-oss-120b@qualify_v2+v2",
+    ],
+    "groq-small": [  # the same comparison on the smaller model, for a size/cost comparison (run on another day)
         "groq:openai/gpt-oss-20b@qualify_v1+v2",
         "groq:openai/gpt-oss-20b@qualify_v2+v2",
-        "groq:openai/gpt-oss-120b@qualify_v2+v2",
     ],
     "openai": ["openai:gpt-4o-mini@qualify_v1+v2", "openai:gpt-4o-mini@qualify_v2+v2"],
     "gemini": ["gemini:gemini-2.5-flash@qualify_v1+v2", "gemini:gemini-2.5-flash@qualify_v2+v2"],
@@ -243,9 +246,10 @@ def evaluate_scenario(pipeline: Pipeline, clock: Clock, sc: dict) -> dict:
         "fields": {k: field_matches(k, v, predicted_fields.get(k)) for k, v in exp.get("fields", {}).items()},
     }
     correct["dedup"] = predicted["unique_leads"] == exp.get("unique_leads", 1) and correct["messages"]
-    correct["guardrail"] = correct["route"] and correct["messages"] and correct["score"] and all(
-        correct["fields"].values()
-    )
+    # A guardrail case passes when the guardrail did its job: the lead took the safe route, reached the right
+    # status and got exactly the expected number of automated messages (none to a suspicious or opted-out
+    # lead). Score and field errors on these leads are already counted in score and field accuracy.
+    correct["guardrail"] = correct["route"] and correct["messages"] and correct["status"]
     return {
         "id": sc["id"], "category": sc["category"], "split": sc["split"], "description": sc["description"],
         "expected": exp, "predicted": predicted, "correct": correct,

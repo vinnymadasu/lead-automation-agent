@@ -1,0 +1,11 @@
+model: groq:openai/gpt-oss-120b
+
+=== H1 · qualify_v1
+top-level keys: ['properties']
+schema fields present: []
+{"properties":{"need":"custom e-commerce website with loyalty programme","service_category":"web_development","need_is_specific":true,"budget_inr":null,"budget_is_monthly":false,"budget_text":"₹5L–₹10L","timeline_days":30,"timeline_text":"Within 1 month","decision_maker":"yes","role":"Founder and CEO","company":"BrightCart","location":"Bangalore","intent":"purchase","language":"en","extraction_confidence":1.0}}
+
+=== H1 · qualify_v2
+top-level keys: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+schema fields present: ['budget_inr', 'budget_is_monthly', 'budget_text', 'company', 'decision_maker', 'extraction_confidence', 'intent', 'language', 'location', 'need', 'need_is_specific', 'role', 'service_category', 'timeline_days', 'timeline_text']
+{"need":"custom e-commerce website with a loyalty programme","service_category":"web_development","need_is_specific":true,"budget_inr":500000,"budget_is_monthly":false,"budget_text":"₹5L–₹10L","timeline_days":30,"timeline_text":"Within 1 month","decision_maker":"yes","role":"founder and CEO","company":"BrightCart","location":"Bangalore","intent":"purchase","language":"en","extraction_confidence":0.98}
